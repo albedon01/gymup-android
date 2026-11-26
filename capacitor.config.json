@@ -1,0 +1,8 @@
+{
+  "appId": "com.gymup.app",
+  "appName": "Gym Up",
+  "webDir": "www",
+  "backgroundColor": "#0d0e11",
+  "android": { "backgroundColor": "#0d0e11" },
+  "plugins": { "SystemBars": { "insetsHandling": "native" } }
+}
