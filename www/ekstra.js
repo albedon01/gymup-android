@@ -112,7 +112,7 @@ function remSync(){
 function setView(){
  var l=LN(),R=S.rem||{on:false,t:"18:00"},days=[];
  S.slots.forEach(function(s){if(s.ex.length)days.push(s.label)});
- var h='<div class="card" style="margin-top:10px"><h2>🔊 Dinlenme alarmı sesi</h2><p class="sub" style="margin:4px 0 8px">Süre bitince çalan ses. Müzik dinlerken duyulmuyorsa Yüksek\'i seç. Dinlenme ekranındaki "Sesi dene" ile kontrol edebilirsin.</p><div class="row" style="gap:8px"><button class="b'+(S.snd==="loud"?'':' p')+'" data-snd="soft" style="flex:1">Normal (eski)</button><button class="b'+(S.snd==="loud"?' p':'')+'" data-snd="loud" style="flex:1">Yüksek</button></div></div><div class="card"><h2>⏰ Antrenman hatırlatıcısı</h2>';
+ var h='<div class="card" style="margin-top:10px"><h2>📅 Başlangıç tarihi</h2><p class="sub" style="margin:4px 0 8px">Hafta 1 bu tarihte başlar. İlk antrenmanını yaptığın günü seç. Girdiğin kayıtlar haftalarına göre yeniden yerleştirilir, silinmez.</p><div class="row"><input type="date" id="stv" value="'+esc(S.start)+'" max="'+today()+'"><button class="b p" data-stset="1">Uygula</button></div></div><div class="card"><h2>🔊 Dinlenme alarmı sesi</h2><p class="sub" style="margin:4px 0 8px">Süre bitince çalan ses. Müzik dinlerken duyulmuyorsa Yüksek\'i seç. Dinlenme ekranındaki "Sesi dene" ile kontrol edebilirsin.</p><div class="row" style="gap:8px"><button class="b'+(S.snd==="loud"?'':' p')+'" data-snd="soft" style="flex:1">Normal (eski)</button><button class="b'+(S.snd==="loud"?' p':'')+'" data-snd="loud" style="flex:1">Yüksek</button></div></div><div class="card"><h2>⏰ Antrenman hatırlatıcısı</h2>';
  if(!l)h+='<p class="sub">Bildirimler sadece Android uygulamasında (APK) çalışır. Tarayıcıda ya da Firefox uygulamasında çalışmaz.</p>';
  h+='<label class="row" style="margin-top:10px;gap:10px"><input type="checkbox" data-rmon="1"'+(R.on?" checked":"")+'><span>Antrenman günlerinde hatırlat</span></label><div class="row" style="margin-top:10px"><span>Saat</span><input type="time" data-rmt="1" value="'+esc(R.t||"18:00")+'" style="max-width:140px"></div><p class="sub" style="margin:8px 0 0">Hareketi olan günler: '+(days.join(", ")||"yok")+'</p></div>';
  h+='<div class="card"><h2>🔔 Bildirim ve alarm izinleri</h2>';
@@ -141,6 +141,19 @@ function importText(txt){
  try{var d=JSON.parse(txt);if(!d.slots||!d.logs)throw 0;S=d;save();cur=S.slots[0].id;msg="Geri yüklendi.";remSync()}catch(x){msg="Geçersiz yedek dosyası."}
  render()}
 
+/* ---------- başlangıç tarihini değiştir: kayıtları haftalarına göre yeniden yerleştirir ---------- */
+function remapLogs(oldStart,newStart){
+ var out={},os=pd(oldStart),ns=pd(newStart);
+ Object.keys(S.logs).forEach(function(k){
+  var p=k.split("|"),d=pd(p[0]),idx=Math.floor(Math.round((d-os)/864e5)/7),s=S.slots.find(function(x){return x.id===p[1]});
+  if(idx<0||!s){out[k]=S.logs[k];return}
+  var nd=new Date(ns);nd.setDate(nd.getDate()+idx*7);nd.setDate(nd.getDate()+((s.dow-nd.getDay())+7)%7);
+  out[ymd(nd)+"|"+p[1]]=S.logs[k]});
+ S.logs=out}
+function setStartDate(v){
+ if(!v)return;var t=today();if(v>t)v=t;
+ remapLogs(S.start,v);S.start=v;save();wk=curWk();cur=(S.slots.find(function(s){return s.dow===new Date().getDay()})||S.slots[0]).id;render()}
+
 /* ---------- olaylar (app.js yüklenince çağrılır) ---------- */
 function ekstraInit(){
  app.addEventListener("click",function(e){
@@ -150,6 +163,7 @@ function ekstraInit(){
   else if(d.xm!=null){L=lg();var e2=slot().ex[+d.xm];if(L.extra&&L.extra[e2.name]>0){L.extra[e2.name]--;var a=L.ex[e2.name];if(a)a.length=Math.min(a.length,nset(e2,L));save();render()}}
   else if(d.bws){var v=pf((document.getElementById("bwv")||{}).value);if(v>0){var bl=bwList(),t=today(),f=bl.find(function(x){return x.d===t});if(f)f.kg=v;else bl.push({d:t,kg:v});S.cal=S.cal||{};S.cal.prof=S.cal.prof||{sex:"m",act:1.55,goal:"keep"};S.cal.prof.w=String(v);save();render()}}
   else if(d.bwd){S.bw=bwList().filter(function(x){return x.d!==d.bwd});save();render()}
+  else if(d.stset){setStartDate((document.getElementById("stv")||{}).value)}
   else if(d.snd){S.snd=d.snd==="loud"?"loud":"soft";save();render()}
   else if(d.nperm){notifAsk(function(){render()})}
   else if(d.nexact){l=LN();if(l&&l.changeExactNotificationSetting)l.changeExactNotificationSetting().then(function(){refreshNotif(function(){render()})}).catch(function(){})}
