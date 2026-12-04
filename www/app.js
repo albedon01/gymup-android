@@ -32,8 +32,8 @@ function lastCardio(){
  return ks.length?S.logs[ks[ks.length-1]].cardio:null}
 function render(){initStart();if(wk>curWk())wk=curWk();date=slotDate();
  var h=modeBar()+(view==="w"||view==="s"?weekBar():"")+'<div class="tabs"'+(EXTRA[view]||view==="s"||view==="r"?' style="display:none"':'')+'>'+S.slots.map(function(s){return'<button class="tab'+(s.id===cur&&view==="w"?" on":"")+'" data-t="'+s.id+'">'+esc(s.label)+(s.ex.length?'':'<div style="font-size:10px;opacity:.6;font-weight:400">dinlenme</div>')+'</button>'}).join("")+'</div>';
- if(view==="w")h+=work();else if(view==="p")h+=prog();else if(view==="g")h+=gifPage();else if(view==="s")h+=sumView();else if(view==="r")h+=setView();else if(EXTRA[view])h+=EXTRA[view]();else h+=back();
- h+=EXTRA[view]?'<div class="foot"><button class="b" data-v="b">Yedek</button></div>':'<div class="foot"><button class="b" data-v="w">Antrenman</button><button class="b" data-v="p">Program düzenle</button><button class="b" data-v="g">🎞 GIF\'ler</button><button class="b" data-v="s">📊 Özet</button><button class="b" data-v="r">⚙ Ayarlar</button><button class="b" data-v="b">Yedek</button><button class="b" data-restset="1">⏱ Dinlenme: '+fmt(restDur)+'</button></div>';
+ if(view==="w")h+=backupNudge()+modeCard()+work();else if(view==="p")h+=prog();else if(view==="g")h+=gifPage();else if(view==="s")h+=sumView();else if(view==="r")h+=setView();else if(EXTRA[view])h+=EXTRA[view]();else h+=back();
+ h+=navHtml();
  document.getElementById("app").innerHTML=h;
  var sw0=document.getElementById("sw");if(sw0)sw0.style.display=EXTRA[view]?"none":"flex";
  Array.prototype.forEach.call(document.querySelectorAll("img[data-g]"),function(i){i.src=IMG[i.dataset.g]});
@@ -44,17 +44,17 @@ function work(){
  var h='<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><div><b style="font-size:18px">'+esc(s.label)+'</b><div class="sub" style="margin:0">'+fdl(date)+'</div></div>'+(tot?'<div id="pgt" style="font-weight:700">'+dn+' / '+tot+' set</div>':'')+'</div>'+(tot?'<div class="bar"><i id="pgb" style="width:'+Math.round(dn/tot*100)+'%"></i></div>':'')+'</div>';
  s.ex.forEach(function(e,ei){
   var prev=last(e.name),arr=L.ex[e.name]||[];
-  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2>'+esc(e.name)+(prBadge(e.name,L)?' <span class="pr">🏆 Rekor</span>':'')+'</h2><div class="row" style="gap:6px"><button class="b" data-ch="'+ei+'" style="padding:4px 10px">📈</button><button class="b" data-rm="'+ei+'" style="padding:4px 10px">'+(RM.k===s.id+"|"+ei?"Sil?":"×")+'</button></div></div><p class="sub">Hedef: '+e.sets+' set × '+e.reps+' tekrar'+(prev?' · Geçen ('+fd(prev.d)+'): '+prev.sets.filter(Boolean).map(function(x){return(x.kg||"-")+"×"+(x.reps||"-")}).join(" · "):"")+'</p>';
-  h+=demoHtml(e.name,ei);h+='<div class="hd"><span></span><span class="lbl">Geçen (kg × tekrar)</span><span class="lbl">Kilo (kg)</span><span class="lbl">Tekrar</span><span class="lbl"></span></div>';
+  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2>'+esc(e.name)+(prBadge(e.name,L)?' <span class="pr">Rekor</span>':'')+'</h2><div class="row" style="gap:6px"><button class="b" data-ch="'+ei+'" style="padding:4px 10px">Grafik</button><button class="b" data-rm="'+ei+'" style="padding:4px 10px">'+(RM.k===s.id+"|"+ei?"Sil?":"×")+'</button></div></div><p class="sub">Hedef: '+e.sets+' set × '+e.reps+' tekrar'+(prev?' · Geçen ('+fd(prev.d)+'): '+prev.sets.filter(Boolean).map(function(x){return(x.kg||"-")+"×"+(x.reps||"-")}).join(" · "):"")+'</p>';
+  h+=demoHtml(e.name,ei)+suggHead(e,ei,L);h+='<div class="hd"><span></span><span class="lbl">Geçen / Öneri</span><span class="lbl">Kilo (kg)</span><span class="lbl">Tekrar</span><span class="lbl"></span></div>';
   for(var i=0;i<nset(e,L);i++){
    var v=arr[i]||{},pk=prev&&prev.sets[i]?prev.sets[i].kg:"",pr0=prev&&prev.sets[i]?prev.sets[i].reps:"";
-   h+='<div class="set'+(v.done?" dn":"")+'"><b>'+(i+1)+'</b><span class="pk">'+(pk?esc(pk)+(pr0?' × '+esc(pr0):' kg'):'–')+'</span><input inputmode="decimal" placeholder="'+esc(pk||"kg")+'" value="'+esc(v.kg)+'" data-e="'+ei+'" data-i="'+i+'" data-f="kg"><input inputmode="numeric" placeholder="'+e.reps+'" value="'+esc(v.reps)+'" data-e="'+ei+'" data-i="'+i+'" data-f="reps"><input type="checkbox" '+(v.done?"checked":"")+' data-e="'+ei+'" data-i="'+i+'" data-f="done"></div>';
+   h+='<div class="set'+(v.done?" dn":"")+'"><b>'+(i+1)+'</b><span class="pk">'+pkCell(prev,i,e,L)+'</span><input inputmode="decimal" placeholder="'+esc(phKg(e,L,i)||pk||"kg")+'" value="'+esc(v.kg)+'" data-e="'+ei+'" data-i="'+i+'" data-f="kg"><input inputmode="numeric" placeholder="'+e.reps+'" value="'+esc(v.reps)+'" data-e="'+ei+'" data-i="'+i+'" data-f="reps"><input type="checkbox" '+(v.done?"checked":"")+' data-e="'+ei+'" data-i="'+i+'" data-f="done"></div>';
   }
   h+=exExtra(e,ei,L);
   h+='</div>';
  });
- if(!s.ex.length&&!ADD.open)h+='<div class="card" style="text-align:center"><h2>Dinlenme günü 😴</h2><p class="sub" style="margin:0">İstersen bu güne hareket ekleyebilirsin.</p></div>';h+=addHtml(s);if(!s.ex.length)return h;
- h+=cardioHtml(L,lastSegs())+'<div class="card" id="burnc"><h2>🔥 Tahmini kalori yakımı</h2><div class="row" style="margin:8px 0"><input data-bw="1" inputmode="decimal" placeholder="Kilon (kg)" value="'+esc((S.cal&&S.cal.prof&&S.cal.prof.w)||"")+'" style="max-width:140px"><span class="sub" style="margin:0">hesap için gerekli</span></div><div id="burn">'+burnHtml(s,L)+'</div></div>';
+ if(!s.ex.length&&!ADD.open)h+='<div class="card" style="text-align:center"><h2>Dinlenme günü </h2><p class="sub" style="margin:0">İstersen bu güne hareket ekleyebilirsin.</p></div>';h+=addHtml(s);if(!s.ex.length)return h;
+ h+=cardioHtml(L,lastSegs())+'<div class="card" id="burnc"><h2>Tahmini kalori yakımı</h2><div class="row" style="margin:8px 0"><input data-bw="1" inputmode="decimal" placeholder="Kilon (kg)" value="'+esc(bodyW()>0?String(bodyW()).replace(".",","):"")+'" style="max-width:140px"><span class="sub" style="margin:0">hesap için gerekli</span></div><div id="burn">'+burnHtml(s,L)+'</div></div>';
  return h;
 }
 var wk=(function(){initStart();return curWk()})();
@@ -71,7 +71,7 @@ function curWk(){initStart();return Math.max(0,Math.floor(Math.round((pd(today()
 function weekSel(){var o="",n=curWk();for(var i=0;i<=n;i++){var a=pd(S.start);a.setDate(a.getDate()+i*7);o+='<option value="'+i+'"'+(i===wk?" selected":"")+'>Hafta '+(i+1)+' · '+a.getDate()+' '+AY[a.getMonth()]+'</option>'}return '<select id="wsel" style="width:auto;font-weight:600">'+o+'</select>'}
 /* --- YENİ BÖLÜM EKLEMEK İÇİN: MODS'a bir satır (id, başlık) ve EXTRA'ya aynı id ile bir fonksiyon ekle.
    Birden fazla bölüm olunca üstte geçiş çubuğu kendiliğinden çıkar. --- */
-var bkFrom="w",MODS=[{id:"w",title:"🏋 Antrenman"}],EXTRA={};
+var bkFrom="w",MODS=[{id:"w",title:" Antrenman"}],EXTRA={};
 function modeBar(){if(MODS.length<2)return"";return'<div class="seg">'+MODS.map(function(m){var on=view===m.id||((view==="p"||view==="b"||view==="g"||view==="s"||view==="r")&&m.id===(view==="b"?bkFrom:"w"));return'<button data-v="'+m.id+'" class="'+(on?"on":"")+'">'+m.title+'</button>'}).join("")+'</div>'}
 function weekBar(){
  var a=weekMon(),b=new Date(a);b.setDate(b.getDate()+6);
@@ -80,16 +80,16 @@ function weekBar(){
  return '<div class="card" style="display:flex;align-items:center;gap:8px;margin-top:0"><button class="b" data-wk="-1" '+(n<=1?"disabled":"")+'>◀</button><div style="flex:1;text-align:center">'+weekSel()+'<div class="sub" style="margin:2px 0 0">'+r+(wk===curWk()?' \u00b7 bu hafta':'')+'</div></div><button class="b" data-wk="1" '+(wk>=curWk()?"disabled":"")+'>▶</button></div>'}
 var ADD={open:false,msg:""},RM={};
 var CAT=A.concat(B).map(function(x){return x.name});
-function allNames(){var seen={},out=[];CAT.concat([].concat.apply([],S.slots.map(function(q){return q.ex.map(function(x){return x.name})}))).forEach(function(n){var k=n.toLowerCase();if(!seen[k]){seen[k]=1;out.push(n)}});return out.sort(function(a,b){return a.localeCompare(b)})}
+function allNames(){var seen={},out=[];CAT.concat(LIB.map(function(x){return x[0]}),[].concat.apply([],S.slots.map(function(q){return q.ex.map(function(x){return x.name})}))).forEach(function(n){var k=n.toLowerCase();if(!seen[k]){seen[k]=1;out.push(n)}});return out.sort(function(a,b){return a.localeCompare(b)})}
 function addHtml(s){
  if(!ADD.open)return '<button class="b" data-addopen="1" style="width:100%;margin:6px 0">+ Hareket ekle</button>';
- var o=allNames().map(function(n){return'<option>'+esc(n)+'</option>'}).join("");
+ var o=groupedOptions();
  return '<div class="card"><h2>Hareket ekle</h2><p class="sub">Listeden seç ya da aşağıya yeni hareket adı yaz. Set ve tekrarı boş bırakırsan önceki değer, yoksa 3×12 olur.</p><select id="addsel">'+o+'</select><div class="row" style="margin:8px 0"><input id="addsets" inputmode="numeric" placeholder="Set"><input id="addreps" inputmode="numeric" placeholder="Tekrar"></div><input id="addnew" placeholder="Yeni hareket adı (isteğe bağlı)"><div class="msg" style="color:var(--ac)">'+esc(ADD.msg)+'</div><div class="row"><button class="b p" data-addok="1">Ekle</button><button class="b" data-addcancel="1">Vazgeç</button></div></div>'}
 function doAdd(){
  var s=slot(),nn=(document.getElementById("addnew").value||"").trim(),nm=nn||document.getElementById("addsel").value;if(!nm)return;
  if(s.ex.some(function(x){return x.name.toLowerCase()===nm.toLowerCase()})){ADD.msg="Bu hareket bu günde zaten var.";render();return}
  var e0=null;S.slots.forEach(function(q){q.ex.forEach(function(x){if(!e0&&x.name.toLowerCase()===nm.toLowerCase())e0=x})});
- var st=parseInt(document.getElementById("addsets").value)||(e0?e0.sets:3),rp=parseInt(document.getElementById("addreps").value)||(e0?e0.reps:12);
+ var li=libInfo(nm),st=parseInt(document.getElementById("addsets").value)||(e0?e0.sets:(li?li[3]:3)),rp=parseInt(document.getElementById("addreps").value)||(e0?e0.reps:(li?li[4]:12));
  s.ex.push({name:e0?e0.name:nm,sets:Math.max(1,st),reps:Math.max(1,rp)});ADD.open=false;ADD.msg="";save();render()}
 var OPEN={};
 function figOrImg(n,d){var k=String(n).toLowerCase().trim();return IMG[k]?'<img class="gif" data-g="'+k+'" alt="">':""}
@@ -108,7 +108,7 @@ function prog(){
  return h;
 }
 function back(){
- return'<div class="card"><h2>Yedek</h2><p class="sub">Tüm kayıtların aşağıda. Kopyalayıp bir yere (notlar, mesajlar) kaydet. Telefon veya tarayıcı değişirse buraya yapıştırıp geri yükle.</p><textarea id="bk">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:8px"><button class="b p" id="cp">Kopyala</button><button class="b" id="im">İçe aktar</button></div><div class="row" style="margin-top:8px"><button class="b" data-exj="1" style="flex:1">📤 Dosya (.json)</button><button class="b" data-exc="1" style="flex:1">📊 Excel (.csv)</button></div><label class="b" for="bkf" style="display:block;text-align:center;margin-top:8px">📥 Dosyadan geri yükle</label><input type="file" id="bkf" accept="*/*" hidden><div class="msg" id="ms">'+esc(msg)+'</div></div>';
+ return'<div class="card"><h2>Yedek</h2><p class="sub">Tüm kayıtların aşağıda. Kopyalayıp bir yere (notlar, mesajlar) kaydet. Telefon veya tarayıcı değişirse buraya yapıştırıp geri yükle.</p><textarea id="bk">'+esc(JSON.stringify(S))+'</textarea><div class="row" style="margin-top:8px"><button class="b p" id="cp">Kopyala</button><button class="b" id="im">İçe aktar</button></div><div class="row" style="margin-top:8px"><button class="b" data-exj="1" style="flex:1">Dosya (.json)</button><button class="b" data-exc="1" style="flex:1">Excel (.csv)</button></div><label class="b" for="bkf" style="display:block;text-align:center;margin-top:8px">Dosyadan geri yükle</label><input type="file" id="bkf" accept="*/*" hidden><div class="msg" id="ms">'+esc(msg)+'</div></div>';
 }
 var app=document.getElementById("app");
 app.addEventListener("click",function(e){
@@ -158,7 +158,7 @@ setInterval(swDraw,250);swDraw();
 var RK="gymtakip_rest",restDur=60,rest={on:0,end:0,mode:"run",done:0};
 try{var rv=parseInt(localStorage.getItem(RK));if(rv>=5)restDur=rv}catch(e){}
 function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
-function updRestBtn(){var b=document.querySelector("[data-restset]");if(b)b.textContent="⏱ Dinlenme: "+fmt(restDur)}
+function updRestBtn(){var b=document.querySelector("[data-restset]");if(b)b.textContent=" Dinlenme: "+fmt(restDur)}
 function beep(){
  var loud=S.snd==="loud";
  try{if(navigator.vibrate)navigator.vibrate(loud?[500,150,500,150,500,150,900]:[250,100,250])}catch(e){}
@@ -201,13 +201,10 @@ function hdrDraw(){var d=new Date();document.getElementById("hsub").textContent=
 hdrDraw();setInterval(hdrDraw,60000);
 /* ---------- Cardio bölümleri ve tahmini kalori yakımı ---------- */
 function pf(v){return parseFloat(String(v==null?"":v).replace(",","."))}
-function bodyW(){return S.cal&&S.cal.prof?pf(S.cal.prof.w):NaN}
+function bodyW(){var l=(S.bw||[]).slice().sort(function(a,b){return a.d<b.d?-1:1}),v=l.length?pf(l[l.length-1].kg):NaN;if(v>0)return v;return S.cal&&S.cal.prof?pf(S.cal.prof.w):NaN}
 function segs(L){L.cardio=L.cardio||{};return L.cardio.segs||(L.cardio.segs=[])}
 function lastSegs(){var ks=Object.keys(S.logs).filter(function(k){var c=S.logs[k].cardio;return k.split("|")[0]<date&&c&&c.segs&&c.segs.length}).sort();return ks.length?S.logs[ks[ks.length-1]].cardio.segs:null}
 /* Yürüyüş/koşu bandı: ACSM denklemi. Oksijen tüketimi (ml/kg/dk) -> kcal (1 litre oksijen ~ 5 kcal) */
-function segKcal(sp,inc,min,bw){sp=pf(sp);inc=pf(inc)||0;min=pf(min);if(!(sp>0&&min>0&&bw>0))return 0;var m=sp*1000/60,g=inc/100,vo=sp<=7?0.1*m+1.8*m*g+3.5:0.2*m+0.9*m*g+3.5;return vo*bw/1000*5*min}
-function cardioKcal(sg,bw){var t=0;sg.forEach(function(x){t+=segKcal(x.sp,x.inc,x.min,bw)});return Math.round(t)}
-function cardioTxt(sg){var m=0;sg.forEach(function(x){m+=pf(x.min)||0});var k=cardioKcal(sg,bodyW());return Math.round(m*10)/10+" dk"+(k?" · ~"+k+" kcal":"")}
 /* Ağırlık: süre = tekrar x 3 sn + set arası dinlenme. Şiddet (MET) ortalama kiloya göre 3 ile 6 arası. kcal = MET x kilo x saat */
 function strengthKcal(L,s,bw){
  var sets=0,reps=0,vol=0;
@@ -221,23 +218,16 @@ function burnHtml(s,L){
  if(!(bw>0))return'<p class="sub" style="margin:0">Kilonu yazınca tahmini yakımı hesaplarım.</p>';
  if(!sk.sets&&!ck)return'<p class="sub" style="margin:0">Setleri tamamladıkça burada tahmini kalori yakımı görünür.</p>';
  return'<div style="font-size:26px;font-weight:700">~'+tot+' <span style="font-size:14px;font-weight:600">kcal</span></div><p class="sub" style="margin:2px 0 8px">'+(all>0&&sk.sets>=all?'Tüm setler tamam ✓ ':'Şu ana kadar ')+'· yaklaşık '+Math.round(tot*.75)+'–'+Math.round(tot*1.25)+' kcal arası</p><div class="row" style="justify-content:space-between;font-size:14px"><span>Ağırlık antrenmanı ('+sk.sets+' set, ~'+sk.min+' dk)</span><b>~'+sk.k+'</b></div><div class="row" style="justify-content:space-between;font-size:14px;margin-top:4px"><span>Cardio</span><b>~'+ck+'</b></div><p class="sub" style="margin:8px 0 0">Kilona, yaptığın set, tekrar ve kiloya göre formülle hesaplanan bir tahmin. Gerçek değer kişiden kişiye çok değişir.</p>'}
-function cardioHtml(L,lc){
- var sg=segs(L);
- var h='<div class="card"><div class="row" style="justify-content:space-between"><h2>Cardio</h2><b id="cts">'+cardioTxt(sg)+'</b></div><p class="sub">'+(lc&&lc.length?'Geçen: '+lc.map(function(x){return esc(x.sp||"?")+' km/s, eğim '+esc(x.inc||0)+', '+esc(x.min||"?")+' dk'}).join(' | '):'Hız, eğim ve süreyi bölüm bölüm ekle. Örnek: 3 hızda 5 dk, 5 hızda 10 dk.')+'</p>';
- if(sg.length)h+='<div class="hd" style="grid-template-columns:1fr 1fr 1fr 36px"><span class="lbl">Hız (km/s)</span><span class="lbl">Eğim (%)</span><span class="lbl">Süre (dk)</span><span></span></div>';
- sg.forEach(function(x,i){h+='<div class="pe" style="grid-template-columns:1fr 1fr 1fr 36px"><input data-cs="sp" data-ci="'+i+'" inputmode="decimal" placeholder="hız" value="'+esc(x.sp)+'"><input data-cs="inc" data-ci="'+i+'" inputmode="decimal" placeholder="eğim" value="'+esc(x.inc)+'"><input data-cs="min" data-ci="'+i+'" inputmode="decimal" placeholder="dk" value="'+esc(x.min)+'"><button class="b" data-cdel="'+i+'" style="padding:4px">×</button></div>'});
- h+='<div class="row" style="margin-top:8px"><button class="b p" data-cadd="1" style="flex:1">+ Bölüm ekle</button>'+(!sg.length&&lc&&lc.length?'<button class="b" data-ccopy="1">Geçen seferkini kopyala</button>':'')+'</div></div>';
- return h}
 function updBurn(){var b=document.getElementById("burn");if(b)b.innerHTML=burnHtml(slot(),lg());var t=document.getElementById("cts");if(t)t.textContent=cardioTxt(segs(lg()))}
 app.addEventListener("click",function(e){
  var d=e.target.dataset;
- if(d.cadd){var sg=segs(lg());sg.push({sp:"",inc:sg.length?sg[sg.length-1].inc:"10",min:""});save();render()}
+ if(d.cadd){CPICK=!CPICK;render()}
  else if(d.cdel!=null){segs(lg()).splice(+d.cdel,1);save();render()}
  else if(d.ccopy){var lc=lastSegs();if(lc)lg().cardio.segs=JSON.parse(JSON.stringify(lc));save();render()}});
 app.addEventListener("input",function(e){
  var t=e.target,d=t.dataset;
  if(d.cs){var x=segs(lg())[+d.ci];if(x){x[d.cs]=t.value;save()}}
- else if(d.bw){var c=S.cal=S.cal||{};c.prof=c.prof||{sex:"m",act:1.55,goal:"keep"};c.prof.w=t.value;save()}
+ else if(d.bw){saveBW(t.value)}
  if(d.f||d.cs||d.bw)updBurn()});
 /* ---------- Hareket GIF'leri: telefonda saklanır (IndexedDB), siteye/GitHub'a yüklenmez ---------- */
 var gmsg="";
@@ -246,6 +236,7 @@ function gdb(cb){try{var r=indexedDB.open("gymup",1);r.onupgradeneeded=function(
 function gifLoad(){gdb(function(db){if(!db)return;var req=db.transaction("gifs","readonly").objectStore("gifs").openCursor();req.onsuccess=function(){var c=req.result;if(c){try{IMG[c.key]=URL.createObjectURL(c.value)}catch(e){}c.continue()}else render()}})}
 function gifSave(key,file,cb){gdb(function(db){if(!db){cb(false);return}var tx=db.transaction("gifs","readwrite");tx.objectStore("gifs").put(file,key);tx.oncomplete=function(){IMG[key]=URL.createObjectURL(file);cb(true)};tx.onerror=function(){cb(false)}})}
 function gifClear(){gdb(function(db){if(!db)return;var tx=db.transaction("gifs","readwrite");tx.objectStore("gifs").clear();tx.oncomplete=function(){Object.keys(IMG).forEach(function(k){delete IMG[k]});render()}})}
+(function(){LIB.forEach(function(x){GIFMAP[x[0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")]=x[0].toLowerCase()})})();
 function gifKey(name){var b=String(name).toLowerCase().replace(/\.[a-z0-9]+$/,"").replace(/^[-_\s]+/,"").replace(/\s+/g,"-");return GIFMAP[b]||null}
 function gifPage(){
  var h='<div class="card" style="margin-top:10px"><h2>Hareket GIF\'leri</h2><p class="sub" style="margin:4px 0 10px">GIF\'ler uygulamaya dahil değil. Kendi GIF dosyalarını telefonundan seçersin, sadece bu telefonda saklanır, internete yüklenmez. Dosya adları chest-press.gif, lats_puldown.gif gibiyse otomatik eşleşir. Eşleşmeyenleri aşağıdan tek tek seçebilirsin.</p><label class="b p" for="gfs" style="display:block;text-align:center;padding:13px">GIF dosyalarını seç (birden fazla)</label><input type="file" id="gfs" accept="*/*" multiple hidden>'+(gmsg?'<div class="msg">'+esc(gmsg)+'</div>':'')+'</div><div class="card">';
